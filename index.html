@@ -1,0 +1,861 @@
+<!DOCTYPE html>
+<html lang="da" translate="no">
+<head>
+<meta charset="utf-8">
+<meta name="theme-color" content="#000000">
+<meta name="application-name" content="Banko">
+<meta name="mobile-web-app-capable" content="yes">
+<link rel="manifest" href="manifest.json">
+<link rel="icon" type="image/png" sizes="512x512" href="icon-512.png">
+<link rel="apple-touch-icon" href="icon-192.png">
+<meta name="color-scheme" content="light dark">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="google" content="notranslate">
+<title>Banko</title>
+<style>
+:root{color-scheme:light dark;--bg:#faf6ee;--card:#fff;--ink:#222;--dim:#8a8578;--line:#d9d2c0;--mark:#d6336c;--markink:#fff;--empty:#efe9d8;--ok:#2b8a3e;
+box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+/* Undgå Chrome/Google tekstvalg og oversættelsesbjælke ved tryk */
+html,body,#plates,.plate,.ph,.c,.rows,#brand,#topline,#cnt,button{
+  -webkit-user-select:none;user-select:none;-webkit-touch-callout:none;-webkit-tap-highlight-color:transparent
+}
+input,textarea{-webkit-user-select:text;user-select:text}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#17181c;--card:#23252b;--ink:#f1f1f1;--dim:#9a9aa3;--line:#3a3d46;--mark:#f06595;--markink:#1a1a1a;--empty:#1d1f24;--ok:#69db7c}}
+:root[data-theme="dark"]{--bg:#17181c;--card:#23252b;--ink:#f1f1f1;--dim:#9a9aa3;--line:#3a3d46;--mark:#f06595;--markink:#1a1a1a;--empty:#1d1f24;--ok:#69db7c}
+html{scroll-padding-top:env(safe-area-inset-top,0px)}
+body{margin:0;background:var(--bg);color:var(--ink);font-family:system-ui,-apple-system,"Segoe UI",sans-serif;padding:8px}
+h1{font-size:20px;margin:4px 0 10px}
+.bar{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:12px}
+button.t{background:var(--card);color:var(--ink);border:1px solid var(--line);border-radius:10px;padding:10px 12px;font-size:15px}
+/* Lodret: knapper fylder hele bredden */
+@media (orientation:portrait){
+  .bar{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+  .bar button.t{width:100%;text-align:center;box-sizing:border-box}
+  .bar #reset{grid-column:1/-1}
+}
+button.t:disabled{opacity:.4}
+button.t.on{background:var(--mark);color:var(--markink);border-color:var(--mark)}
+#plates{display:grid;grid-template-columns:1fr 1fr;grid-template-rows:repeat(var(--r,3),auto);grid-auto-flow:row;gap:8px}
+.plate{background:var(--card);border:1px solid var(--line);border-radius:8px;padding:4px;min-width:0}
+.ph{display:flex;justify-content:space-between;align-items:center;margin:0 2px 4px;font-weight:600;font-size:12px}
+.ph button{background:none;border:none;color:var(--dim);font-size:14px}
+.grid{display:grid;grid-template-columns:repeat(9,1fr);gap:1px}
+.c{aspect-ratio:1/1.35;display:flex;align-items:center;justify-content:center;border:1px solid var(--line);border-radius:3px;font-size:clamp(9px,3.1vw,16px);font-weight:700;background:var(--card);color:var(--ink);padding:0;min-width:0;width:100%}
+.c.e{background:var(--empty);border-color:var(--empty)}
+.c.m{background:var(--mark);color:var(--markink);border-color:var(--mark)}
+input.c{text-align:center;font-family:inherit}
+.rows{display:flex;gap:3px;margin-top:4px;font-size:12px;color:var(--dim)}
+.rows span{flex:1;text-align:center;border-radius:6px;padding:4px 0;background:var(--empty)}
+.rows span.done{background:var(--ok);color:var(--markink);font-weight:700}
+.hint{color:var(--dim);font-size:14px;margin:0 0 10px}
+#check{display:none;background:var(--card);border:1px solid var(--line);border-radius:8px;padding:8px;margin-bottom:8px;font-size:14px}
+#check.on{display:block}
+#check p{margin:3px 0}
+#check .ok{color:var(--ok);font-weight:700}
+#check{cursor:pointer}
+#check .x{color:var(--dim);font-size:13px;text-align:center;margin-top:6px}
+#lay{display:none}
+#topline{display:grid;grid-template-columns:1fr auto}
+#clk,#dte{font-size:14px;font-weight:700;line-height:22px;color:var(--dim);font-variant-numeric:tabular-nums;pointer-events:none;white-space:nowrap;padding:0 2px}
+#clk{grid-column:1;grid-row:1}
+#dte{grid-column:2;grid-row:1;text-align:right}
+#toast{position:fixed;left:50%;bottom:calc(14px + env(safe-area-inset-bottom,0px));transform:translateX(-50%);background:var(--mark);color:var(--markink);border:1px solid var(--mark);border-radius:20px;padding:8px 16px;font-size:18px;font-weight:700;opacity:0;pointer-events:none;transition:opacity .2s;z-index:30;max-width:90vw;text-align:center}
+#toast.on{opacity:1}
+#mic.on{background:var(--mark);color:var(--markink);border-color:var(--mark)}
+#cnt{display:inline-flex;align-items:center;justify-content:center;min-width:28px;height:22px;padding:0 7px;margin-right:8px;border-radius:5px;background:var(--mark);color:var(--markink);font-size:14px;font-weight:700;font-variant-numeric:tabular-nums;line-height:1;vertical-align:middle;white-space:nowrap;box-sizing:border-box}
+#brand #mic2{height:22px;min-height:22px;padding:0 8px;margin-left:8px;font-size:12px;line-height:1;border-radius:5px;display:inline-flex;align-items:center;white-space:nowrap}
+#ptab{display:none;position:fixed;top:env(safe-area-inset-top,0px);left:50%;transform:translateX(-50%);width:90px;height:26px;border:none;border-radius:0 0 14px 14px;background:var(--mark);color:var(--markink);opacity:.45;font-size:16px;padding:0;z-index:20}
+@media (orientation:portrait){body.hp h1,body.hp .hint,body.hp .bar{display:none}body.hp #ptab{display:block}body.hp .c{font-size:clamp(10px,3.6vw,18px)}
+body{min-height:100vh;min-height:100dvh;box-sizing:border-box;display:flex;flex-direction:column}
+#plates{flex:1;min-height:max(300px,50vh);grid-template-rows:repeat(var(--r,3),minmax(0,1fr))}
+.plate{display:flex;flex-direction:column;min-height:0}
+.grid{flex:1;min-height:0;grid-template-rows:repeat(3,minmax(0,1fr))}
+.c{aspect-ratio:auto;height:auto;min-height:0;max-height:64px}
+.grid{align-content:start}}
+#grip{display:none;position:fixed;left:0;top:50%;transform:translateY(-50%);width:26px;height:90px;border:none;border-radius:0 12px 12px 0;background:var(--mark);color:var(--markink);opacity:.45;font-size:20px;padding:0;z-index:20}
+#brand{font-weight:700;letter-spacing:.3px;margin:0 2px 8px;font-size:22px;text-align:center;grid-column:1/-1;grid-row:2;display:flex;align-items:center;justify-content:center;gap:0}
+#brand sup{font-size:.6em;line-height:0;vertical-align:super}
+#reset{flex-basis:100%;padding:18px 12px;font-size:17px;font-weight:600}
+:root[data-theme="blue"]{--bg:#0b1626;--card:#14253d;--ink:#eaf2ff;--dim:#8fa3bf;--line:#2b4468;--mark:#4dabf7;--markink:#08233f;--empty:#0f1d31;--ok:#69db7c}
+:root[data-theme="green"]{--bg:#0f1f17;--card:#17301f;--ink:#eaf7ee;--dim:#8fb59a;--line:#2c5a3d;--mark:#ffd43b;--markink:#2b2200;--empty:#12261a;--ok:#8ce99a}
+:root[data-theme="contrast"]{--bg:#000;--card:#000;--ink:#fff;--dim:#ccc;--line:#fff;--mark:#ffe600;--markink:#000;--empty:#1a1a1a;--ok:#00ff6a}
+@media (orientation:landscape){
+#lay{display:inline-block}
+body.hb{grid-template-columns:0 1fr;column-gap:0}
+body.hb .bar{position:fixed;left:0;top:4px;transform:translateX(-120%);pointer-events:none}
+body.hb #grip{display:block}
+body{padding:4px max(8px,env(safe-area-inset-right)) 4px max(8px,env(safe-area-inset-left))}
+#clk{grid-column:1;grid-row:1;justify-self:start;font-size:15px;line-height:34px}
+#dte{grid-column:3;grid-row:1;justify-self:end;font-size:15px;line-height:34px}
+h1,.hint{display:none}
+body{display:grid;grid-template-columns:max-content 1fr;grid-template-rows:auto auto auto 1fr;column-gap:6px;align-items:start}
+.bar{grid-column:1;grid-row:1/-1;flex-direction:column;flex-wrap:nowrap;margin:0;gap:5px;height:calc(100vh - 8px);height:calc(100dvh - 8px);overflow-y:auto}
+.bar #reset{flex-basis:auto;margin-top:auto;padding:22px 10px;font-size:16px;text-align:center}
+.bar button.t{width:100%;text-align:left}
+#check{grid-column:2;grid-row:1}
+#plates{grid-column:2;grid-row:3}
+#topline{grid-column:2;grid-row:2;grid-template-columns:1fr auto 1fr;align-items:center;margin-bottom:3px}
+#brand{grid-column:2;grid-row:1;margin:0;font-size:20px;line-height:34px;height:34px;white-space:nowrap;display:flex;align-items:center;justify-content:center}
+#brand #cnt{height:20px;min-width:28px;font-size:13px;margin-right:6px;padding:0 6px}
+#brand #mic2{height:20px;min-height:20px;padding:0 7px;font-size:11px;margin-left:6px}
+button.t{padding:6px 10px;font-size:13px;white-space:nowrap}
+#plates{gap:6px}
+body.l32 #plates{grid-template-columns:repeat(3,1fr);grid-template-rows:repeat(2,auto);grid-auto-flow:row}
+.plate{padding:3px}
+.ph{margin-bottom:2px;font-size:11px}
+.c{box-sizing:border-box;aspect-ratio:auto;height:calc((100vh - 186px)/9);height:calc((100dvh - 186px)/9);font-size:clamp(10px,min(2.4vw,3.8vh),20px)}
+body.l32 .c{height:calc((100vh - 141px)/6);height:calc((100dvh - 141px)/6);font-size:clamp(11px,min(2.2vw,4.2vh),20px)}
+/* Kun 12 plader + vandret: tal et hak mindre */
+body.p12 .c{font-size:clamp(9px,min(2.0vw,3.2vh),16px)}
+body.p12.l32 .c{font-size:clamp(9px,min(1.9vw,3.4vh),16px)}
+.rows{margin-top:2px;font-size:11px}
+.rows span{padding:1px 0}
+body{height:100vh;height:100dvh;box-sizing:border-box;grid-template-rows:auto auto 1fr}
+#plates{align-self:stretch;min-height:0;grid-template-rows:repeat(var(--r,3),minmax(0,1fr))}
+body.l32 #plates{grid-template-rows:repeat(var(--r3,2),minmax(0,1fr))}
+.plate{display:flex;flex-direction:column;min-height:0}
+.grid{flex:1;min-height:0;grid-template-rows:repeat(3,minmax(0,1fr))}
+.c,body.l32 .c{height:auto;min-height:0}
+body.hb{padding-left:max(22px,env(safe-area-inset-left))}
+body.hb #grip{width:18px;height:70px;font-size:14px}
+}
+</style>
+</head>
+<body>
+<h1>Min banko-plade</h1>
+<div class="bar">
+  <button class="t" id="edit"></button>
+  <button class="t" id="add">+ Plade</button>
+  <button class="t" id="chk">Tjek tal</button>
+  <button class="t" id="lay"></button>
+  <button class="t" id="thm"></button>
+  <button class="t" id="lang"></button>
+  <button class="t" id="vib"></button>
+  <button class="t" id="mic"></button>
+  <button class="t" id="fs" style="display:none">⛶</button>
+  <button class="t" id="reset">Ryd markeringer</button>
+</div>
+<p class="hint" id="hint"></p>
+<div id="check"></div>
+<div id="topline"><div id="clk"></div><div id="dte"></div><div id="brand"><span id="cnt">0</span>Club 90’ by ErKaTek<sup>®</sup><button type="button" class="t" id="mic2"></button></div></div>
+<div id="plates"></div>
+<button id="grip" aria-label="Vis knapper">›</button>
+<button id="ptab" aria-label="Vis knapper">▾</button>
+<div id="toast"></div>
+<script>
+var KEY="banko-v3";
+var LI=0;
+try{var sl0=localStorage.getItem('banko-lang');if(sl0!==null)LI=+sl0||0}catch(e){}
+function blank(no){return{no:no||1,cells:Array(27).fill(""),marks:Array(27).fill(false)}}
+var D=['8 - 21 - - 55 61 75 - | 9 - - 35 43 56 - - 86 | - 17 23 - 46 - 64 - 89','- 11 - 31 44 50 - 70 - | 2 13 26 - - - 67 78 - | - 18 - 37 - 54 - 79 81','1 - - - 41 59 65 - 88 | 3 - 20 30 45 - - 72 - | - 19 25 33 - - 69 - 90','- - 24 32 40 - - 76 83 | 6 - 28 - 42 52 62 - - | 7 15 - 34 - 57 - - 84','4 12 - - - 53 - 71 80 | - 14 - 38 - - 60 73 82 | - 16 22 - 47 - 68 - 85','- 10 27 - 48 51 63 - - | - - 29 36 49 - 66 74 - | 5 - - 39 - 58 - 77 87'];
+function mk(s,no){var t=s.replace(/\|/g,' ').split(/\s+/).filter(Boolean).map(function(x){return x==='-'?'':x});return{no:no||1,cells:t,marks:Array(27).fill(false)}}
+var S={plates:D.map(function(s,i){return mk(s,i+1)}),edit:false};
+try{var r=localStorage.getItem(KEY);if(r){var p=JSON.parse(r);if(p&&p.plates&&p.plates.length)S=p}}catch(e){}
+if(S.plates.length>12)S.plates.length=12;
+function ensurePlateNos(){
+  var max=0;
+  S.plates.forEach(function(pl,i){
+    if(!pl.no)pl.no=i+1;
+    if(pl.no>max)max=pl.no;
+  });
+  return max;
+}
+ensurePlateNos();
+function plateMarkCount(pl){
+  var n=0;
+  for(var i=0;i<pl.cells.length;i++) if(pl.cells[i]!==''&&pl.marks[i]) n++;
+  return n;
+}
+// Visningsrækkefølge: flest markerede øverst (i spil). Pladenummer (.no) ændres ikke.
+function plateOrder(){
+  var idx=[];
+  for(var i=0;i<S.plates.length;i++) idx.push(i);
+  if(S.edit) return idx;
+  idx.sort(function(a,b){
+    var d=plateMarkCount(S.plates[b])-plateMarkCount(S.plates[a]);
+    if(d) return d;
+    return (S.plates[a].no||a)-(S.plates[b].no||b);
+  });
+  return idx;
+}
+function nextPlateNo(){
+  var max=ensurePlateNos();
+  return max+1;
+}
+function save(){try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}}
+var lastCalled=0;
+try{var lc=localStorage.getItem('banko-last');if(lc)lastCalled=+lc||0}catch(e){}
+function updateCnt(){
+  var marked={};
+  S.plates.forEach(function(pl){pl.cells.forEach(function(v,i){if(v!==""&&pl.marks[i])marked[v]=1})});
+  var n=Object.keys(marked).length;
+  var cntEl=document.getElementById("cnt");
+  if(!cntEl)return;
+  // Vis "antal-sidste" fx 12-30, eller bare antal hvis intet sidste
+  if(n>0&&lastCalled>0)cntEl.textContent=n+'-'+lastCalled;
+  else cntEl.textContent=String(n);
+}
+function setLastCalled(num){
+  lastCalled=+num||0;
+  try{localStorage.setItem('banko-last',lastCalled)}catch(e){}
+}
+function t(key){try{return (UI[LI]&&UI[LI][key])||UI[0][key]||key}catch(e){return key}}
+function tTheme(k){try{return (UI[LI]&&UI[LI].theme&&UI[LI].theme[k])||UI[0].theme[k]||k}catch(e){return k}}
+function render(){
+  document.getElementById("edit").textContent=t('edit');
+  document.getElementById("edit").className="t"+(S.edit?" on":"");
+  document.getElementById("hint").textContent=S.edit?t('hintEdit'):t('hintPlay');
+  document.getElementById("add").textContent=t('add');
+  document.getElementById("chk").textContent=t('check');
+  updateCnt();
+  document.body.classList.toggle('p12',S.plates.length>=12);
+  var box=document.getElementById("plates");box.innerHTML="";document.getElementById('add').disabled=S.plates.length>=12;box.style.setProperty('--r',Math.max(3,Math.ceil(S.plates.length/2)));box.style.setProperty('--r3',Math.max(2,Math.ceil(S.plates.length/3)));
+  plateOrder().forEach(function(pi){
+    var pl=S.plates[pi];
+    var d=document.createElement("div");d.className="plate";
+    var h=document.createElement("div");h.className="ph";
+    h.innerHTML="<span>"+t('plate')+" "+(pl.no||(pi+1))+"</span>";
+    if(S.plates.length>1&&S.edit){var x=document.createElement("button");x.textContent=t('del');x.onclick=function(){if(x.dataset.s){S.plates.splice(pi,1);save();render()}else{x.dataset.s="1";x.textContent=t('delConfirm');setTimeout(function(){x.dataset.s="";x.textContent=t('del')},3000)}};h.appendChild(x)}
+    d.appendChild(h);
+    var g=document.createElement("div");g.className="grid";
+    pl.cells.forEach(function(v,i){
+      var el;
+      if(S.edit){el=document.createElement("input");el.type="text";el.inputMode="numeric";el.maxLength=2;el.value=v;el.className="c";
+        el.oninput=function(){el.value=el.value.replace(/\D/g,"");pl.cells[i]=el.value;save();if(el.value.length===2){var n=el.parentNode.children[i+1];if(n&&n.tagName==="INPUT")n.focus()}}}
+      else{el=document.createElement("button");el.className="c"+(v===""?" e":(pl.marks[i]?" m":""));el.textContent=v;
+        if(v!=="")el.onclick=function(){
+          var wasOn=pl.marks[i];
+          // Markér/afmarkér ALLE forekomster af det samme tal på alle plader
+          S.plates.forEach(function(p){
+            for(var j=0;j<p.cells.length;j++){
+              if(p.cells[j]===v) p.marks[j]=!wasOn;
+            }
+          });
+          if(!wasOn){setLastCalled(v);buzzAllForNum(v)}
+          save();
+          render(); // gen-sorter efter markeringer
+        };else el.disabled=true}
+      g.appendChild(el)});
+    d.appendChild(g);
+    if(!S.edit){var rw=document.createElement("div");rw.className="rows";
+      for(var r=0;r<3;r++){var left=0,tot=0;for(var c=0;c<9;c++){var k=r*9+c;if(pl.cells[k]!==""){tot++;if(!pl.marks[k])left++}}
+        var s=document.createElement("span");
+        if(tot>0&&left===0){s.className="done";s.textContent="✓"}else s.textContent=left;
+        rw.appendChild(s)}
+      d.appendChild(rw)}
+    box.appendChild(d)});
+}
+document.getElementById("edit").onclick=function(){S.edit=!S.edit;save();render()};
+document.getElementById("add").onclick=function(){if(S.plates.length>=12){toast(t('maxPlates'));return}S.plates.push(blank(nextPlateNo()));S.edit=true;save();render()};
+var rb=document.getElementById("reset"),rt;
+function rbOff(){rb.dataset.s="";rb.textContent=t('reset');rb.classList.remove("on")}
+rb.onclick=function(){if(rb.dataset.s){clearTimeout(rt);rbOff();S.plates.forEach(function(p){p.marks=p.marks.map(function(){return false})});setLastCalled(0);save();render()}else{rb.dataset.s="1";rb.textContent=t('resetConfirm');rb.classList.add("on");rt=setTimeout(rbOff,3000)}};
+function check(){
+ var locs={},iss=[];
+ S.plates.forEach(function(pl,pi){
+  var pno=pl.no||(pi+1);
+  for(var r=0;r<3;r++){var rc=0;
+   for(var c=0;c<9;c++){var v=pl.cells[r*9+c];
+    if(v!==''){rc++;var n=parseInt(v,10);
+     if(n<1||n>90){iss.push('Plade '+pno+', række '+(r+1)+': '+v+' er uden for 1-90');continue}
+     (locs[n]=locs[n]||[]).push(pno);
+     var ec=n<10?0:Math.min(8,Math.floor(n/10));
+     if(ec!==c)iss.push('Plade '+pno+', række '+(r+1)+': '+n+' står i kolonne '+(c+1)+' (hører normalt i kolonne '+(ec+1)+')')}}
+   if(rc!==5)iss.push('Plade '+pno+', række '+(r+1)+': '+rc+' tal (skal være 5)')}});
+ var miss=[],tot=0,full=S.plates.length===6,np=S.plates.length;
+ for(var k=1;k<=90;k++){if(!locs[k])miss.push(k);else{tot++;if(full){if(locs[k].length>1)iss.unshift('Dobbelt: '+k+' står på plade '+locs[k].join(' og '))}else{var cnt={};locs[k].forEach(function(p){cnt[p]=(cnt[p]||0)+1;if(cnt[p]===2)iss.unshift('Dobbelt på plade '+p+': '+k)})}}}
+ var okAll=full?(!iss.length&&!miss.length):!iss.length;
+ var el=document.getElementById('check');el.innerHTML='';el.className='on';
+ function line(t,cl){var p=document.createElement('p');p.textContent=t;if(cl)p.className=cl;el.appendChild(p)}
+ if(okAll)line(full?'✓ Alle 90 tal er indtastet præcis én gang, og hver række har 5.':'✓ '+np+' plader: hver række har 5 tal, og der er ingen fejl. Samme tal på flere plader er normalt, når du ikke har 6 plader.','ok');
+ else{if(full)line('Fundet '+tot+' af 90 forskellige tal.');iss.forEach(function(t){line('• '+t)});if(full&&miss.length)line('Mangler: '+miss.join(', '))}
+ line('✕ Tryk her for at lukke','x');el.onclick=function(){el.className='';clearTimeout(ct)};clearTimeout(ct);if(okAll)ct=setTimeout(function(){el.className=''},5000);
+}
+var ct;document.getElementById('chk').onclick=check;
+var lb=document.getElementById('lay'),L=false;
+try{L=localStorage.getItem('banko-lay')==='1'}catch(e){}
+function setL(){document.body.classList.toggle('l32',L);lb.textContent=L?t('lay3'):t('lay2')}
+lb.onclick=function(){L=!L;try{localStorage.setItem('banko-lay',L?'1':'0')}catch(e){}setL()};
+setL();
+var TH=['auto','light','dark','blue','green','contrast'],ti=0,tb=document.getElementById('thm');
+try{var sv=localStorage.getItem('banko-theme');if(sv&&TH.indexOf(sv)>-1)ti=TH.indexOf(sv)}catch(e){}
+function setT(){var th=TH[ti];if(th==='auto')document.documentElement.removeAttribute('data-theme');else document.documentElement.setAttribute('data-theme',th);tb.textContent='🎨 '+tTheme(th)}
+tb.onclick=function(){ti=(ti+1)%TH.length;try{localStorage.setItem('banko-theme',TH[ti])}catch(e){}setT()};
+setT();
+var VIB=true,vb=document.getElementById('vib');
+try{VIB=localStorage.getItem('banko-vib')!=='0'}catch(e){}
+function vibe(p){try{if(navigator.vibrate)navigator.vibrate(p)}catch(e){}}
+// Returnér styrke: 2=fuld plade, 1=række, 0=intet
+function buzzLevel(pl,i){
+  var r=Math.floor(i/9),rowDone=true,all=true;
+  for(var k=0;k<27;k++){
+    if(pl.cells[k]!==''&&!pl.marks[k]){all=false;if(Math.floor(k/9)===r)rowDone=false}
+  }
+  if(all)return 2;
+  if(rowDone)return 1;
+  return 0;
+}
+function buzz(pl,i){
+  if(!VIB)return;
+  var lv=buzzLevel(pl,i);
+  if(lv===2)vibe([300,120,300,120,300]);
+  else if(lv===1)vibe(250);
+}
+// Vibrér ud fra alle plader der har tallet (stærkeste mønster vinder)
+function buzzAllForNum(num){
+  if(!VIB)return;
+  var s=String(num),best=0;
+  S.plates.forEach(function(p){
+    for(var j=0;j<p.cells.length;j++){
+      if(p.cells[j]===s){var lv=buzzLevel(p,j);if(lv>best)best=lv}
+    }
+  });
+  if(best===2)vibe([300,120,300,120,300]);
+  else if(best===1)vibe(250);
+}
+function setV(){vb.textContent=t('vib');vb.classList.toggle('on',VIB)}
+vb.onclick=function(){VIB=!VIB;try{localStorage.setItem('banko-vib',VIB?'1':'0')}catch(e){}setV();if(VIB)vibe(60)};
+setV();
+var ht,gp=document.getElementById('grip'),barEl=document.querySelector('.bar'),tx=null;
+function isLand(){return window.matchMedia('(orientation:landscape)').matches}
+var appFs=false; // "app-fuldskærm" på iPhone/iPad (rigtig Fullscreen API findes ofte ikke)
+function isFsActive(){return !!(document.fullscreenElement||appFs)}
+function hideBar(){
+  // Kun auto-skjul når fuldskærm er aktiv (knappen er gul)
+  if(!isFsActive()){document.body.classList.remove('hb','hp');return}
+  if(S.edit||rb.dataset.s){sched();return}
+  if(isLand())document.body.classList.add('hb');
+  else document.body.classList.add('hp');
+}
+function showBar(){document.body.classList.remove('hb');document.body.classList.remove('hp');sched()}
+function sched(){clearTimeout(ht);ht=setTimeout(hideBar,6000)}
+gp.onclick=showBar;document.getElementById('ptab').onclick=showBar;
+barEl.addEventListener('pointerdown',sched,true);
+window.addEventListener('resize',function(){var b=document.body.classList;b.remove('hb');if(!(isFsActive()&&!isLand()&&!S.edit))b.remove('hp');sched()});
+document.addEventListener('touchstart',function(e){var t=e.touches[0];tx=t.clientX<70?t.clientX:null},{passive:true});
+document.addEventListener('touchmove',function(e){if(tx!==null&&e.touches[0].clientX-tx>45){tx=null;if(document.body.classList.contains('hb'))showBar()}},{passive:true});
+sched();
+var SR=window.SpeechRecognition||window.webkitSpeechRecognition,LS=false,rec=null,wl=null,mb=document.getElementById('mic'),tt,tel=document.getElementById('toast');
+function toast(t){tel.textContent=t;tel.className='on';clearTimeout(tt);tt=setTimeout(function(){tel.className=''},2800)}
+var LANGS=[
+{c:'da-DK',n:'Dansk',ig:['og','nummer','numre','nr','tal','næste','banko','så','den','det','der','er','vi','skal','have','kom','kommer','ja','nej','okay','ok','lige','nu','her','tak','værsgo','værsgo','hallo','hej'],cu:'og',sfx:'indstyve',U:['en et','to','tre','fire','fem','seks','syv','otte','ni'],X:['ti','elleve','tolv','tretten','fjorten','femten','seksten','sytten','atten','nitten'],T:['tyve','tredive','fyrre','halvtreds','treds tres','halvfjerds','firs','halvfems']},
+{c:'nb-NO',n:'Norsk',ig:['og','nummer','numre','nr','tall'],ct:1,U:['en ett','to','tre','fire','fem','seks','sju syv','åtte','ni'],X:['ti','elleve','tolv','tretten','fjorten','femten','seksten','sytten','atten','nitten'],T:['tjue tyve','tretti','førti','femti','seksti','sytti','åtti','nitti']},
+{c:'sv-SE',n:'Svenska',ig:['och','nummer','numret','nr','tal'],ct:1,U:['en ett','två','tre','fyra','fem','sex','sju','åtta','nio'],X:['tio','elva','tolv','tretton','fjorton','femton','sexton','sjutton','arton','nitton'],T:['tjugo','trettio','fyrtio','femtio','sextio','sjuttio','åttio','nittio']},
+{c:'fi-FI',n:'Suomi',ig:['ja','numero','numeron'],ct:1,U:['yksi','kaksi','kolme','neljä','viisi','kuusi','seitsemän','kahdeksan','yhdeksän'],X:['kymmenen','yksitoista','kaksitoista','kolmetoista','neljätoista','viisitoista','kuusitoista','seitsemäntoista','kahdeksantoista','yhdeksäntoista'],T:['kaksikymmentä','kolmekymmentä','neljäkymmentä','viisikymmentä','kuusikymmentä','seitsemänkymmentä','kahdeksankymmentä','yhdeksänkymmentä']},
+{c:'de-DE',n:'Deutsch',ig:['und','nummer','nummer','nr','zahl'],cu:'und',U:['eins ein eine','zwei zwo','drei','vier','fünf','sechs','sieben','acht','neun'],X:['zehn','elf','zwölf','dreizehn','vierzehn','fünfzehn','sechzehn','siebzehn','achtzehn','neunzehn'],T:['zwanzig','dreißig dreissig','vierzig','fünfzig','sechzig','siebzig','achtzig','neunzig']},
+{c:'en-GB',n:'English',ig:['and','number','numbers','nr','next'],U:['one','two','three','four','five','six','seven','eight','nine'],X:['ten','eleven','twelve','thirteen','fourteen','fifteen','sixteen','seventeen','eighteen','nineteen'],T:['twenty','thirty','forty','fifty','sixty','seventy','eighty','ninety']},
+{c:'bs-BA',n:'Bosanski',ig:['i','broj','brojevi'],U:['jedan jedna jedno','dva dvije','tri','četiri cetiri','pet','šest sest','sedam','osam','devet'],X:['deset','jedanaest','dvanaest','trinaest','četrnaest cetrnaest','petnaest','šesnaest sesnaest','sedamnaest','osamnaest','devetnaest'],T:['dvadeset','trideset','četrdeset cetrdeset','pedeset','šezdeset sezdeset','sedamdeset','osamdeset','devedeset']},
+{c:'ru-RU',n:'Русский',ig:['и','номер','номера'],U:['один одна одно','два две','три','четыре','пять','шесть','семь','восемь','девять'],X:['десять','одиннадцать','двенадцать','тринадцать','четырнадцать','пятнадцать','шестнадцать','семнадцать','восемнадцать','девятнадцать'],T:['двадцать','тридцать','сорок','пятьдесят','шестьдесят','семьдесят','восемьдесят','девяносто']}
+];
+// UI-oversættelser (samme rækkefølge som LANGS)
+var UI=[
+{ // da
+  edit:"Rediger tal", editDone:"✓ Færdig med at taste",
+  hintEdit:"Tast tallene fra din plade ind. Lad felterne være tomme, hvor der ikke står noget.",
+  hintPlay:"Tryk på et tal for at markere det. Tryk igen for at fjerne.",
+  add:"+ Plade", check:"Tjek tal",
+  lay2:"2 bredt", lay3:"3 bredt",
+  theme:{auto:"Auto",light:"Lys",dark:"Mørk",blue:"Blå",green:"Grøn",contrast:"Kontrast"},
+  vib:"📳 Vibration",
+  micOn:"🎤 Lyt: til", micOff:"🎤 Lyt: fra",
+  reset:"Ryd markeringer", resetConfirm:"Tryk igen for at rydde",
+  plate:"Plade", del:"Slet", delConfirm:"Sikker?",
+  maxPlates:"Maks. 12 plader",
+  listening:"🎤 Lytter – råb numrene op",
+  micBlocked:"Mikrofon er blokeret – åbn siden direkte i Chrome og tillad mikrofon",
+  micBlockedIOS:"Mikrofon ikke tilladt – Indstillinger → Safari → Mikrofon → Tillad. Tryk Lyt igen.",
+  noSpeech:"Din browser kan ikke lytte efter tale",
+  listenOff:"Lytning slukket",
+  fs:"⛶ Fuldskærm"
+},
+{ // no
+  edit:"Rediger tall", editDone:"✓ Ferdig med å taste",
+  hintEdit:"Skriv tallene fra platen din. La feltene være tomme der det ikke står noe.",
+  hintPlay:"Trykk på et tall for å markere det. Trykk igjen for å fjerne.",
+  add:"+ Plate", check:"Sjekk tall",
+  lay2:"2 bredt", lay3:"3 bredt",
+  theme:{auto:"Auto",light:"Lys",dark:"Mørk",blue:"Blå",green:"Grønn",contrast:"Kontrast"},
+  vib:"📳 Vibrasjon",
+  micOn:"🎤 Lytt: på", micOff:"🎤 Lytt: av",
+  reset:"Nullstill markeringer", resetConfirm:"Trykk igjen for å nullstille",
+  plate:"Plate", del:"Slett", delConfirm:"Sikker?",
+  maxPlates:"Maks. 12 plater",
+  listening:"🎤 Lytter – rop tallene",
+  micBlocked:"Mikrofon er blokkert – åpne siden i Chrome og tillat mikrofon",
+  noSpeech:"Nettleseren din kan ikke lytte etter tale",
+  listenOff:"Lytting av",
+  fs:"⛶ Fullskjerm"
+},
+{ // sv
+  edit:"Redigera tal", editDone:"✓ Klar med inmatning",
+  hintEdit:"Skriv in siffrorna från din bricka. Lämna fälten tomma där det inte står något.",
+  hintPlay:"Tryck på ett tal för att markera det. Tryck igen för att ta bort.",
+  add:"+ Bricka", check:"Kontrollera tal",
+  lay2:"2 bred", lay3:"3 bred",
+  theme:{auto:"Auto",light:"Ljus",dark:"Mörk",blue:"Blå",green:"Grön",contrast:"Kontrast"},
+  vib:"📳 Vibration",
+  micOn:"🎤 Lyssna: på", micOff:"🎤 Lyssna: av",
+  reset:"Rensa markeringar", resetConfirm:"Tryck igen för att rensa",
+  plate:"Bricka", del:"Ta bort", delConfirm:"Säker?",
+  maxPlates:"Max 12 brickor",
+  listening:"🎤 Lyssnar – ropa upp siffrorna",
+  micBlocked:"Mikrofonen är blockerad – öppna sidan i Chrome och tillåt mikrofon",
+  noSpeech:"Din webbläsare kan inte lyssna efter tal",
+  listenOff:"Lyssning av",
+  fs:"⛶ Helskärm"
+},
+{ // fi
+  edit:"Muokkaa numeroita", editDone:"✓ Valmis",
+  hintEdit:"Kirjoita numerot lautaseltasi. Jätä tyhjät kohdat tyhjiksi.",
+  hintPlay:"Paina numeroa merkitäksesi sen. Paina uudelleen poistaaksesi.",
+  add:"+ Lautanen", check:"Tarkista numerot",
+  lay2:"2 leveä", lay3:"3 leveä",
+  theme:{auto:"Auto",light:"Vaalea",dark:"Tumma",blue:"Sininen",green:"Vihreä",contrast:"Kontrasti"},
+  vib:"📳 Värinä",
+  micOn:"🎤 Kuuntele: päällä", micOff:"🎤 Kuuntele: pois",
+  reset:"Tyhjennä merkinnät", resetConfirm:"Paina uudelleen tyhjentääksesi",
+  plate:"Lautanen", del:"Poista", delConfirm:"Varma?",
+  maxPlates:"Enintään 12 lautasta",
+  listening:"🎤 Kuuntelee – huuda numerot",
+  micBlocked:"Mikrofoni estetty – avaa sivu Chromessa ja salli mikrofoni",
+  noSpeech:"Selaimesi ei voi kuunnella puhetta",
+  listenOff:"Kuuntelu pois",
+  fs:"⛶ Koko näyttö"
+},
+{ // de
+  edit:"Zahlen bearbeiten", editDone:"✓ Fertig",
+  hintEdit:"Gib die Zahlen deiner Karte ein. Lass Felder leer, wo nichts steht.",
+  hintPlay:"Tippe auf eine Zahl zum Markieren. Nochmal tippen zum Entfernen.",
+  add:"+ Karte", check:"Zahlen prüfen",
+  lay2:"2 breit", lay3:"3 breit",
+  theme:{auto:"Auto",light:"Hell",dark:"Dunkel",blue:"Blau",green:"Grün",contrast:"Kontrast"},
+  vib:"📳 Vibration",
+  micOn:"🎤 Hören: an", micOff:"🎤 Hören: aus",
+  reset:"Markierungen löschen", resetConfirm:"Nochmal tippen zum Löschen",
+  plate:"Karte", del:"Löschen", delConfirm:"Sicher?",
+  maxPlates:"Max. 12 Karten",
+  listening:"🎤 Hört zu – ruf die Zahlen",
+  micBlocked:"Mikrofon blockiert – Seite in Chrome öffnen und Mikrofon erlauben",
+  noSpeech:"Dein Browser kann keine Sprache erkennen",
+  listenOff:"Zuhören aus",
+  fs:"⛶ Vollbild"
+},
+{ // en
+  edit:"Edit numbers", editDone:"✓ Done editing",
+  hintEdit:"Type the numbers from your card. Leave empty fields blank.",
+  hintPlay:"Tap a number to mark it. Tap again to unmark.",
+  add:"+ Card", check:"Check numbers",
+  lay2:"2 wide", lay3:"3 wide",
+  theme:{auto:"Auto",light:"Light",dark:"Dark",blue:"Blue",green:"Green",contrast:"Contrast"},
+  vib:"📳 Vibration",
+  micOn:"🎤 Listen: on", micOff:"🎤 Listen: off",
+  reset:"Clear marks", resetConfirm:"Tap again to clear",
+  plate:"Card", del:"Delete", delConfirm:"Sure?",
+  maxPlates:"Max 12 cards",
+  listening:"🎤 Listening – call the numbers",
+  micBlocked:"Microphone blocked – open the page in Chrome and allow mic",
+  micBlockedIOS:"Microphone not allowed – Settings → Safari → Microphone → Allow. Tap Listen again.",
+  noSpeech:"Your browser cannot listen for speech",
+  listenOff:"Listening off",
+  fs:"⛶ Fullscreen"
+},
+{ // bs
+  edit:"Uredi brojeve", editDone:"✓ Gotovo",
+  hintEdit:"Unesite brojeve sa vaše ploče. Ostavite prazna polja prazna.",
+  hintPlay:"Dodirnite broj da ga označite. Ponovo dodirnite da uklonite.",
+  add:"+ Ploča", check:"Provjeri brojeve",
+  lay2:"2 široko", lay3:"3 široko",
+  theme:{auto:"Auto",light:"Svijetlo",dark:"Tamno",blue:"Plavo",green:"Zeleno",contrast:"Kontrast"},
+  vib:"📳 Vibracija",
+  micOn:"🎤 Slušaj: uključeno", micOff:"🎤 Slušaj: isključeno",
+  reset:"Obriši oznake", resetConfirm:"Dodirnite ponovo da obrišete",
+  plate:"Ploča", del:"Obriši", delConfirm:"Sigurno?",
+  maxPlates:"Maks. 12 ploča",
+  listening:"🎤 Slušam – izgovorite brojeve",
+  micBlocked:"Mikrofon je blokiran – otvorite stranicu u Chromeu i dozvolite mikrofon",
+  micBlockedIOS:"Mikrofon nije dozvoljen – Postavke → Safari → Mikrofon → Dozvoli. Pritisnite Slušaj ponovo.",
+  noSpeech:"Vaš preglednik ne može slušati govor",
+  listenOff:"Slušanje isključeno",
+  fs:"⛶ Cijeli ekran"
+},
+{ // ru
+  edit:"Редактировать", editDone:"✓ Готово",
+  hintEdit:"Введите числа с вашей карточки. Оставьте пустые поля пустыми.",
+  hintPlay:"Нажмите на число, чтобы отметить. Нажмите ещё раз, чтобы снять.",
+  add:"+ Карточка", check:"Проверить числа",
+  lay2:"2 в ряд", lay3:"3 в ряд",
+  theme:{auto:"Авто",light:"Светлая",dark:"Тёмная",blue:"Синяя",green:"Зелёная",contrast:"Контраст"},
+  vib:"📳 Вибрация",
+  micOn:"🎤 Слушать: вкл", micOff:"🎤 Слушать: выкл",
+  reset:"Очистить отметки", resetConfirm:"Нажмите ещё раз для очистки",
+  plate:"Карточка", del:"Удалить", delConfirm:"Точно?",
+  maxPlates:"Макс. 12 карточек",
+  listening:"🎤 Слушаю – называйте числа",
+  micBlocked:"Микрофон заблокирован – откройте страницу в Chrome и разрешите микрофон",
+  noSpeech:"Ваш браузер не может распознавать речь",
+  listenOff:"Прослушивание выкл",
+  fs:"⛶ Полный экран"
+}
+];
+
+function build(L){L.m={};
+ L.U.forEach(function(s,i){s.split(' ').forEach(function(w){L.m[w]=[i+1,'u']})});
+ L.X.forEach(function(s,i){s.split(' ').forEach(function(w){L.m[w]=[i+10,'x']})});
+ L.T.forEach(function(s,i){s.split(' ').forEach(function(w){L.m[w]=[i*10+20,'t']})});
+ function keys(k){return Object.keys(L.m).filter(function(w){return L.m[w][1]===k}).sort(function(x,y){return y.length-x.length})}
+ var ul=keys('u').join('|'),tl=keys('t').join('|');
+ if(L.cu)L.rcu=new RegExp('^('+ul+')'+L.cu+'('+tl+')$');
+ if(L.ct)L.rct=new RegExp('^('+tl+')('+ul+')$');
+ if(L.sfx)L.rsfx=new RegExp(L.sfx+'$')}
+LANGS.forEach(build);
+LANGS[0].al={tu:'to',toe:'to',tree:'tre',fir:'fire',sex:'seks',sæks:'seks',syve:'syv',sy:'syv',siv:'syv',åtte:'otte',åtten:'atten',otten:'atten',ny:'ni',nie:'ni',tie:'ti',elve:'elleve',eleve:'elleve',tolf:'tolv',trettn:'tretten',tredten:'tretten',fjortn:'fjorten',fjorden:'fjorten',femtn:'femten',sekstn:'seksten',sexten:'seksten',syttn:'sytten',sydten:'sytten',nittn:'nitten',tyvende:'tyve',tyv:'tyve',trediv:'tredive',fyre:'fyrre',fyrer:'fyrre',fyrr:'fyrre',fyrretyve:'fyrre',fires:'firs',fiers:'firs',halvtres:'halvtreds',halvtrads:'halvtreds',alvtreds:'halvtreds',halvtred:'halvtreds',trids:'treds',tres:'treds',træs:'treds',halvfjers:'halvfjerds',halvfjærds:'halvfjerds',alvfjerds:'halvfjerds',halvfemts:'halvfems',halvfæms:'halvfems',alvfems:'halvfems'};
+// Faste danske sammensætninger (især 51 vs 61 som ofte forveksles af mikrofonen)
+var DA_COMP={
+  enoghalvtreds:51,etoghalvtreds:51,tooghalvtreds:52,treoghalvtreds:53,fireoghalvtreds:54,femoghalvtreds:55,seksoghalvtreds:56,syvoghalvtreds:57,otteoghalvtreds:58,nioghalvtreds:59,
+  enogtres:61,etogtres:61,enogtreds:61,toogtres:62,toogtreds:62,treogtres:63,treogtreds:63,fireogtres:64,fireogtreds:64,femogtres:65,femogtreds:65,seksogtres:66,seksogtreds:66,syvogtres:67,syvogtreds:67,otteogtres:68,otteogtreds:68,niogtres:69,niogtreds:69,
+  enogtyve:21,toogtyve:22,treogtyve:23,fireogtyve:24,femogtyve:25,seksogtyve:26,syvogtyve:27,otteogtyve:28,niogtyve:29,
+  enogtredive:31,toogtredive:32,treogtredive:33,fireogtredive:34,femogtredive:35,seksogtredive:36,syvogtredive:37,otteogtredive:38,niogtredive:39,
+  enogfyrre:41,toogfyrre:42,treogfyrre:43,fireogfyrre:44,femogfyrre:45,seksogfyrre:46,syvogfyrre:47,otteogfyrre:48,niogfyrre:49
+};
+function lev(a,b){var m=[],i,j;for(i=0;i<=a.length;i++)m[i]=[i];for(j=1;j<=b.length;j++)m[0][j]=j;for(i=1;i<=a.length;i++)for(j=1;j<=b.length;j++)m[i][j]=Math.min(m[i-1][j]+1,m[i][j-1]+1,m[i-1][j-1]+(a[i-1]===b[j-1]?0:1));return m[a.length][b.length]}
+function fz(w,L){if(w.length<5)return null;var lim=w.length>=8?2:1,best=9,hit=null,amb=false;for(var k in L.m){if(k.length<4)continue;var d=lev(w,k);if(d>lim)continue;if(d<best){best=d;hit=L.m[k];amb=false}else if(d===best&&L.m[k][0]!==hit[0])amb=true}return amb?null:hit}
+function items(t,L){var tl=t.toLowerCase();
+ tl=tl.replace(/\b(nummer|numre|nummeret|nr|tal|number|numbers|numero|broj|номер)\b/gi,' ');
+ if(L.c==='da-DK'){
+   tl=tl.replace(/halv\s+/g,'halv').replace(/(\S)\s+indstyve/g,'$1indstyve');
+   // "en og halvtreds" → enoghalvtreds
+   tl=tl.replace(/\b(en|et|to|tre|fire|fem|seks|syv|otte|ni)\s+og\s+(halvtreds|treds|tres|tyve|tredive|fyrre|halvfjerds|firs|halvfems)\b/g,'$1og$2');
+ }
+ var tk=tl.replace(/[^\p{L}\p{N}]+/gu,' ').trim().split(' '),out=[];if(!tk[0])return out;
+ for(var i=0;i<tk.length;i++){var w=tk[i];if(L.rsfx)w=w.replace(L.rsfx,'');
+  if(L.ig.indexOf(w)>-1)continue;
+  if(L.c==='da-DK'&&DA_COMP[w]!=null){out.push({v:DA_COMP[w],k:'x'});continue}
+  if(/^\d+$/.test(w)){var v=parseInt(w,10);if(v<1||v>90)return [];out.push({v:v,k:v<10?'u':(v>=20&&v%10===0?'t':'x')});continue}
+  var m=L.m[w]||(L.al&&L.m[L.al[w]]);if(m){out.push({v:m[0],k:m[1]});continue}
+  var r=L.rcu&&w.match(L.rcu);if(r){out.push({v:L.m[r[1]][0]+L.m[r[2]][0],k:'x'});continue}
+  r=L.rct&&w.match(L.rct);if(r){out.push({v:L.m[r[1]][0]+L.m[r[2]][0],k:'x'});continue}
+  m=fz(w,L);if(m){out.push({v:m[0],k:m[1]});continue}
+  // Dansk: ukendt ord midt i snak – spring over i stedet for at droppe hele sætningen
+  if(L.c==='da-DK')continue;
+  return []}
+ return out}
+function merge(it){var res=[];for(var i=0;i<it.length;i++){var a=it[i],b=it[i+1];
+ // Kun kombiner enere+tiere (fx "to tyve" → 22). To enkeltcifre kombineres IKKE automatisk – det styres af timing i stedet.
+ if(b&&((a.k==='u'&&b.k==='t')||(a.k==='t'&&b.k==='u'))){res.push(a.v+b.v);i++}
+ else res.push(a.v)}
+ return res.filter(function(n){return n>=1&&n<=90})}
+function parseNums(t){return merge(items(t,LANGS[LI]))}
+function strictNums(t){return parseNums(t)}
+// "nummer 8" / "nr 3" osv. – enkeltcifre må kun markeres når det siges eksplicit
+function hasNummerPrefix(t){return /\b(nummer|numre|nummeret|nr|tal|number|numbers)\b/i.test(t||'')}
+function markNum(n){var hits=[],s=String(n),changed=false;S.plates.forEach(function(pl,pi){var found=false;for(var idx=0;idx<pl.cells.length;idx++){if(pl.cells[idx]===s){found=true;if(!pl.marks[idx]){pl.marks[idx]=true;changed=true}}}if(found)hits.push(pl.no||(pi+1))});if(changed)buzzAllForNum(n);return {hits:hits,changed:changed}}
+function isFullyMarked(n){
+  var s=String(n),found=false;
+  for(var pi=0;pi<S.plates.length;pi++){
+    var pl=S.plates[pi];
+    for(var i=0;i<pl.cells.length;i++){
+      if(pl.cells[i]===s){found=true;if(!pl.marks[i])return false}
+    }
+  }
+  return found;
+}
+// Hurtig visuel opdatering uden fuld render – kun de celler der ændres
+function paintMarks(){
+  var box=document.getElementById('plates');
+  if(!box)return;
+  var plates=box.querySelectorAll('.plate');
+  // DOM er sorteret efter flest markerede – map via plateOrder
+  plateOrder().forEach(function(pi,di){
+    var pl=S.plates[pi];
+    var plate=plates[di];if(!plate)return;
+    var cells=plate.querySelectorAll('.grid .c');
+    pl.cells.forEach(function(v,i){
+      var el=cells[i];if(!el||el.tagName==='INPUT')return;
+      var on=v!==''&&pl.marks[i];
+      el.className='c'+(v===''?' e':(on?' m':''));
+    });
+    var spans=plate.querySelectorAll('.rows span');
+    for(var r=0;r<3;r++){
+      var left=0,tot=0;
+      for(var c=0;c<9;c++){var k=r*9+c;if(pl.cells[k]!==''){tot++;if(!pl.marks[k])left++}}
+      if(spans[r]){if(tot>0&&left===0){spans[r].className='done';spans[r].textContent='✓'}else{spans[r].className='';spans[r].textContent=left}}
+    }
+  });
+  updateCnt();
+}
+var recentSpoken={}; // n -> timestamp – undgå dobbeltbehandling af samme interim
+function applyNums(ns){if(S.edit||!ns.length)return;
+ var msg=[],any=false,now=Date.now();
+ ns.forEach(function(n){
+   if(isFullyMarked(n))return;
+   if(recentSpoken[n]&&(now-recentSpoken[n])<1500)return;
+   var r=markNum(n);
+   if(r.changed){any=true;recentSpoken[n]=now}
+   setLastCalled(n);
+   msg.push(r.hits.length?n+' ✓':n+' (ikke på dine plader)');
+ });
+ if(!msg.length)return;
+ if(any){save();render()} // render = opdater markeringer + sorter plader efter flest markerede
+ else paintMarks();
+ noteMarked();
+ toast(msg.join('   '))}
+
+// Tidsbaseret kombination af enkeltcifre
+var pendDigit=null;
+function clearPendDigit(commit){
+  if(!pendDigit)return;
+  clearTimeout(pendDigit.timer);
+  // Kun commit enkeltciffer hvis det kom fra "nummer X"
+  if(commit&&pendDigit.explicit) applyNums([pendDigit.v]);
+  pendDigit=null;
+}
+function handleSpoken(ns,isFinal,rawTxt){
+  if(S.edit||!ns||!ns.length)return;
+  var now=Date.now();
+  var isDa=LANGS[LI]&&LANGS[LI].c==='da-DK';
+  var explicit=hasNummerPrefix(rawTxt||'');
+  // Flere tal på én gang
+  if(ns.length>1){
+    if(pendDigit){clearTimeout(pendDigit.timer);pendDigit=null}
+    // Dansk uden "nummer": drop enkeltcifre 1–9
+    if(isDa&&!explicit){
+      ns=ns.filter(function(n){return n>=10});
+      if(!ns.length)return;
+    }
+    applyNums(ns);
+    return;
+  }
+  // Enkeltcifre 1–9
+  if(ns.length===1 && ns[0]>=1 && ns[0]<=9){
+    // Dansk uden "nummer": markér IKKE (heller ikke via hurtig kombination 1+3→13)
+    if(isDa&&!explicit){
+      if(pendDigit){clearTimeout(pendDigit.timer);pendDigit=null}
+      return;
+    }
+    if(pendDigit && (now-pendDigit.t)<400 && pendDigit.v !== ns[0]){
+      var combined=pendDigit.v*10+ns[0];
+      if(combined<=90){
+        clearTimeout(pendDigit.timer);
+        pendDigit=null;
+        applyNums([combined]);
+        return;
+      }
+    }
+    if(pendDigit){clearTimeout(pendDigit.timer)}
+    pendDigit={v:ns[0],t:now,explicit:true,timer:setTimeout(function(){
+      if(pendDigit){applyNums([pendDigit.v]);pendDigit=null}
+    },300)};
+    if(isFinal){clearTimeout(pendDigit.timer);pendDigit=null;applyNums(ns)}
+    return;
+  }
+  // Tocifret: marker med det samme
+  if(pendDigit){clearTimeout(pendDigit.timer);pendDigit=null}
+  applyNums(ns);
+}
+// iOS: blød model. Android: max én genstart pr. ~3,5 sek – ellers misses 1. tal.
+var isIOS=/iPad|iPhone|iPod/.test(navigator.userAgent)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1);
+var pend='',it,rdelay=isIOS?100:50,watchTimer=null,keepAlive=null,lastHeard=0,lastMarked=0,lastRestart=0,restarting=false;
+var MIN_RESTART_GAP=8000; // Huawei bipper ellers hele tiden
+function wake(on){try{if(on&&navigator.wakeLock){navigator.wakeLock.request('screen').then(function(l){wl=l}).catch(function(){})}else if(!on&&wl){wl.release();wl=null}}catch(e){}}
+function setM(){
+  var txt=LS?t('micOn'):t('micOff');
+  [mb,document.getElementById('mic2')].forEach(function(b){if(b){b.textContent=txt;b.classList.toggle('on',LS)}});
+}
+function armWatch(){
+  lastHeard=Date.now();
+  clearTimeout(watchTimer);
+  if(isIOS)return;
+  // Hård genstart kun efter 12 sek. uden råbte/markerede tal
+  watchTimer=setTimeout(function(){
+    if(!LS||restarting)return;
+    if(Date.now()-lastMarked>=12000) restartRec(true);
+  },12000);
+}
+function noteMarked(){
+  lastMarked=Date.now();
+  armWatch();
+}
+function ensureRec(){
+  if(rec)return rec;
+  rec=new SR();
+  rec.continuous=true;
+  rec.interimResults=true;
+  rec.maxAlternatives=isIOS?3:5;
+  rec.onresult=onRecResult;
+  rec.onerror=onRecError;
+  rec.onend=onRecEnd;
+  return rec;
+}
+function restartRec(hard){
+  if(!LS||!SR||restarting)return;
+  if(!isIOS&&(Date.now()-lastRestart)<MIN_RESTART_GAP)return;
+  restarting=true;
+  lastRestart=Date.now();
+  if(!isIOS&&hard){
+    try{if(rec){try{rec.onend=null;rec.onerror=null;rec.onresult=null;rec.abort()}catch(e){try{rec.stop()}catch(e2){}}}}catch(e){}
+    rec=null;
+    setTimeout(function(){
+      if(!LS){restarting=false;return}
+      try{
+        var r=ensureRec();
+        r.lang=speechLang();
+        setPhrases();
+        r.start();
+        lastHeard=Date.now();
+        restarting=false;
+        armWatch();
+      }catch(x){restarting=false;setTimeout(function(){if(LS)restartRec(true)},400)}
+    },80);
+    return;
+  }
+  try{
+    var r=ensureRec();
+    r.lang=speechLang();
+    setPhrases();
+    r.start();
+    lastHeard=Date.now();
+    restarting=false;
+    armWatch();
+  }catch(x){
+    restarting=false;
+    if(String(x).indexOf('started')===-1) setTimeout(function(){if(LS)restartRec(false)},300);
+  }
+}
+function onRecResult(e){
+  armWatch();
+  for(var i=e.resultIndex;i<e.results.length;i++){
+    var r=e.results[i];
+    if(r.isFinal){
+      clearTimeout(it);pend='';
+      var bestTxt=r[0]?r[0].transcript:'',ns=[];
+      for(var a=0;a<r.length&&!ns.length;a++){ns=strictNums(r[a].transcript);if(ns.length)bestTxt=r[a].transcript}
+      handleSpoken(ns,true,bestTxt);
+    }else{
+      var txt=r[0].transcript;pend=txt;clearTimeout(it);
+      var nsQuick=strictNums(txt);
+      if(nsQuick.length){
+        // Marker med det samme ved tocifrede / flere tal (også på iPhone)
+        if(nsQuick.length>1 || nsQuick.every(function(n){return n>=10}) || hasNummerPrefix(txt)){
+          handleSpoken(nsQuick,false,txt);
+        }else if(!isIOS){
+          (function(ttxt){it=setTimeout(function(){var ns=strictNums(ttxt);if(ns.length&&pend===ttxt)handleSpoken(ns,false,ttxt)},60)})(txt);
+        }
+      }
+    }
+  }
+}
+function onRecError(e){
+  if(e.error==='not-allowed'||e.error==='service-not-allowed'){
+    stopListen(isIOS?t('micBlockedIOS'):t('micBlocked'));
+    return;
+  }
+  if(e.error==='language-not-supported'){toast('Sprog understøttes ikke – prøv et andet');return}
+  // no-speech / aborted: onend genstarter
+}
+function onRecEnd(){
+  if(pend){var p=pend;pend='';handleSpoken(strictNums(p),true,p)}
+  clearPendDigit(true);
+  if(!LS||restarting)return;
+  // Android: vent hvis vi lige har genstartet (så 1. tal kan fanges)
+  var gap=!isIOS?Math.max(0,MIN_RESTART_GAP-(Date.now()-lastRestart)):0;
+  setTimeout(function(){
+    if(!LS||restarting)return;
+    if(!isIOS) lastRestart=Date.now();
+    try{ensureRec().lang=speechLang();rec.start()}catch(e){
+      setTimeout(function(){if(LS)restartRec(false)},200);
+    }
+  },gap);
+}
+function stopListen(m){
+  LS=false;clearPendDigit(true);clearTimeout(watchTimer);clearInterval(keepAlive);restarting=false;recentSpoken={};
+  try{if(rec){rec.onend=null;rec.onerror=null;rec.stop()}}catch(e){}
+  rec=null;
+  wake(false);setM();if(m)toast(m);
+}
+function speechLang(){
+  var c=LANGS[LI].c;
+  if(isIOS&&c==='bs-BA')return 'hr-HR';
+  return c;
+}
+function setPhrases(){try{if(typeof SpeechRecognitionPhrase!=='undefined'&&rec&&('phrases' in rec)){var ph=[];Object.keys(LANGS[LI].m).forEach(function(w){ph.push(new SpeechRecognitionPhrase(w,4.0))});rec.phrases=ph}}catch(e){}}
+function startListen(){if(!SR){toast(t('noSpeech'));return}
+ LS=true;setM();wake(true);toast(t('listening'));recentSpoken={};pend='';clearPendDigit(false);
+ // lastMarked langt tilbage: første tal efter snak tæller som "nyt spil"
+ lastMarked=Date.now()-30000;
+ lastRestart=0;
+ if(isIOS){
+   try{
+     var r=ensureRec();
+     r.lang=speechLang();
+     setPhrases();
+     r.start();
+     lastHeard=Date.now();
+   }catch(e){toast('Kunne ikke starte mikrofonen')}
+ }else{
+   // Frisk session ved start – bedre til første tal efter snak
+   restartRec(true);
+   clearInterval(keepAlive);
+   keepAlive=setInterval(function(){
+     if(!LS||restarting)return;
+     if(Date.now()-lastMarked>=12000)restartRec(true);
+   },3000);
+ }}
+function toggleListen(){if(LS){clearPendDigit(true);stopListen(t('listenOff'))}else startListen()}
+mb.onclick=toggleListen;
+var mb2=document.getElementById('mic2');if(mb2)mb2.onclick=toggleListen;
+var gb=document.getElementById('lang');
+try{var sl=localStorage.getItem('banko-lang');if(sl!==null&&LANGS[+sl])LI=+sl;else LI=0}catch(e){LI=0}
+var fsb=document.getElementById('fs');
+function reqFs(){try{var p=document.documentElement.requestFullscreen();if(p&&p.catch)p.catch(function(){})}catch(e){}}
+function updateFsBtn(){
+  if(!fsb)return;
+  fsb.textContent=t('fs');
+  if(isFsActive()){fsb.classList.add('on')}
+  else{fsb.classList.remove('on');document.body.classList.remove('hb','hp')}
+}
+if(fsb){
+  // Vis altid – på iPhone/iPad bruges app-fuldskærm (skjul knapper), ellers rigtig Fullscreen API
+  fsb.style.display='';
+  fsb.onclick=function(){
+    if(document.fullscreenEnabled){
+      if(document.fullscreenElement){try{document.exitFullscreen()}catch(e){}}
+      else reqFs();
+    }else{
+      // iOS m.fl.: ingen rigtig fuldskærm – skjul/vis knapbjælke i stedet
+      appFs=!appFs;
+      updateFsBtn();
+      if(appFs){sched();hideBar()}
+      else showBar();
+    }
+  };
+  document.addEventListener('fullscreenchange',function(){
+    if(document.fullscreenElement) appFs=false;
+    updateFsBtn();
+    if(document.fullscreenElement) sched();
+  });
+}
+function setG(){gb.textContent='🌐 '+LANGS[LI].n}
+function refreshUI(){
+  setG();setM();setV();setT();setL();
+  updateFsBtn();
+  rbOff();
+  render();
+}
+gb.onclick=function(){
+  LI=(LI+1)%LANGS.length;
+  try{localStorage.setItem('banko-lang',LI)}catch(e){}
+  refreshUI();
+  toast('🌐 '+LANGS[LI].n);
+  // iOS: stop lytning ved sprogskift – undgår falsk "mikrofon blokeret"
+  if(LS){stopListen(null);toast('🌐 '+LANGS[LI].n+' – tryk Lyt igen')}
+  else if(rec){try{rec.lang=speechLang();setPhrases()}catch(e){}}
+};
+refreshUI();
+var ce=document.getElementById('clk'),de=document.getElementById('dte');
+function tick(){var n=new Date();function z(x){return x<10?'0'+x:''+x}ce.textContent=z(n.getHours())+':'+z(n.getMinutes())+':'+z(n.getSeconds());de.textContent=n.toLocaleDateString('da-DK',{weekday:'short',day:'numeric',month:'short',year:'numeric'})}
+tick();setInterval(tick,1000);
+render();
+if('serviceWorker' in navigator){window.addEventListener('load',function(){navigator.serviceWorker.register('sw.js').catch(function(){})})}
+</script>
+</body>
+</html>
