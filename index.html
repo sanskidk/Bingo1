@@ -143,13 +143,12 @@ body.hb #grip{width:18px;height:70px;font-size:14px}
 <button id="ptab" aria-label="Vis knapper">▾</button>
 <div id="toast"></div>
 <script>
-var KEY="banko-v3";
+var KEY="banko-v4";
 var LI=0;
 try{var sl0=localStorage.getItem('banko-lang');if(sl0!==null)LI=+sl0||0}catch(e){}
 function blank(no){return{no:no||1,cells:Array(27).fill(""),marks:Array(27).fill(false)}}
-var D=['8 - 21 - - 55 61 75 - | 9 - - 35 43 56 - - 86 | - 17 23 - 46 - 64 - 89','- 11 - 31 44 50 - 70 - | 2 13 26 - - - 67 78 - | - 18 - 37 - 54 - 79 81','1 - - - 41 59 65 - 88 | 3 - 20 30 45 - - 72 - | - 19 25 33 - - 69 - 90','- - 24 32 40 - - 76 83 | 6 - 28 - 42 52 62 - - | 7 15 - 34 - 57 - - 84','4 12 - - - 53 - 71 80 | - 14 - 38 - - 60 73 82 | - 16 22 - 47 - 68 - 85','- 10 27 - 48 51 63 - - | - - 29 36 49 - 66 74 - | 5 - - 39 - 58 - 77 87'];
-function mk(s,no){var t=s.replace(/\|/g,' ').split(/\s+/).filter(Boolean).map(function(x){return x==='-'?'':x});return{no:no||1,cells:t,marks:Array(27).fill(false)}}
-var S={plates:D.map(function(s,i){return mk(s,i+1)}),edit:false};
+// Tomme plader – indtast tal selv
+var S={plates:[blank(1),blank(2),blank(3),blank(4),blank(5),blank(6)],edit:false};
 try{var r=localStorage.getItem(KEY);if(r){var p=JSON.parse(r);if(p&&p.plates&&p.plates.length)S=p}}catch(e){}
 if(S.plates.length>12)S.plates.length=12;
 function ensurePlateNos(){
