@@ -35,7 +35,7 @@ button.t{background:var(--card);color:var(--ink);border:1px solid var(--line);bo
 }
 button.t:disabled{opacity:.4}
 button.t.on{background:var(--mark);color:var(--markink);border-color:var(--mark)}
-#plates{display:grid;grid-template-columns:1fr 1fr;grid-template-rows:repeat(var(--r,3),auto);grid-auto-flow:row;gap:8px}
+#plates{display:grid;grid-template-columns:1fr 1fr;grid-template-rows:repeat(var(--r,3),auto);grid-auto-flow:column;gap:8px}
 .plate{background:var(--card);border:1px solid var(--line);border-radius:8px;padding:4px;min-width:0}
 .ph{display:flex;justify-content:space-between;align-items:center;margin:0 2px 4px;font-weight:600;font-size:12px}
 .ph button{background:none;border:none;color:var(--dim);font-size:14px}
@@ -143,44 +143,15 @@ body.hb #grip{width:18px;height:70px;font-size:14px}
 <button id="ptab" aria-label="Vis knapper">▾</button>
 <div id="toast"></div>
 <script>
-var KEY="banko-v4";
+var KEY="banko-v3";
 var LI=0;
 try{var sl0=localStorage.getItem('banko-lang');if(sl0!==null)LI=+sl0||0}catch(e){}
-function blank(no){return{no:no||1,cells:Array(27).fill(""),marks:Array(27).fill(false)}}
-// Tomme plader – indtast tal selv
-var S={plates:[blank(1),blank(2),blank(3),blank(4),blank(5),blank(6)],edit:false};
+function blank(){return{cells:Array(27).fill(""),marks:Array(27).fill(false)}}
+var D=['8 - 21 - - 55 61 75 - | 9 - - 35 43 56 - - 86 | - 17 23 - 46 - 64 - 89','- 11 - 31 44 50 - 70 - | 2 13 26 - - - 67 78 - | - 18 - 37 - 54 - 79 81','1 - - - 41 59 65 - 88 | 3 - 20 30 45 - - 72 - | - 19 25 33 - - 69 - 90','- - 24 32 40 - - 76 83 | 6 - 28 - 42 52 62 - - | 7 15 - 34 - 57 - - 84','4 12 - - - 53 - 71 80 | - 14 - 38 - - 60 73 82 | - 16 22 - 47 - 68 - 85','- 10 27 - 48 51 63 - - | - - 29 36 49 - 66 74 - | 5 - - 39 - 58 - 77 87'];
+function mk(s){var t=s.replace(/\|/g,' ').split(/\s+/).filter(Boolean).map(function(x){return x==='-'?'':x});return{cells:t,marks:Array(27).fill(false)}}
+var S={plates:D.map(mk),edit:false};
 try{var r=localStorage.getItem(KEY);if(r){var p=JSON.parse(r);if(p&&p.plates&&p.plates.length)S=p}}catch(e){}
 if(S.plates.length>12)S.plates.length=12;
-function ensurePlateNos(){
-  var max=0;
-  S.plates.forEach(function(pl,i){
-    if(!pl.no)pl.no=i+1;
-    if(pl.no>max)max=pl.no;
-  });
-  return max;
-}
-ensurePlateNos();
-function plateMarkCount(pl){
-  var n=0;
-  for(var i=0;i<pl.cells.length;i++) if(pl.cells[i]!==''&&pl.marks[i]) n++;
-  return n;
-}
-// Visningsrækkefølge: flest markerede øverst (i spil). Pladenummer (.no) ændres ikke.
-function plateOrder(){
-  var idx=[];
-  for(var i=0;i<S.plates.length;i++) idx.push(i);
-  if(S.edit) return idx;
-  idx.sort(function(a,b){
-    var d=plateMarkCount(S.plates[b])-plateMarkCount(S.plates[a]);
-    if(d) return d;
-    return (S.plates[a].no||a)-(S.plates[b].no||b);
-  });
-  return idx;
-}
-function nextPlateNo(){
-  var max=ensurePlateNos();
-  return max+1;
-}
 function save(){try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}}
 var lastCalled=0;
 try{var lc=localStorage.getItem('banko-last');if(lc)lastCalled=+lc||0}catch(e){}
@@ -209,11 +180,10 @@ function render(){
   updateCnt();
   document.body.classList.toggle('p12',S.plates.length>=12);
   var box=document.getElementById("plates");box.innerHTML="";document.getElementById('add').disabled=S.plates.length>=12;box.style.setProperty('--r',Math.max(3,Math.ceil(S.plates.length/2)));box.style.setProperty('--r3',Math.max(2,Math.ceil(S.plates.length/3)));
-  plateOrder().forEach(function(pi){
-    var pl=S.plates[pi];
+  S.plates.forEach(function(pl,pi){
     var d=document.createElement("div");d.className="plate";
     var h=document.createElement("div");h.className="ph";
-    h.innerHTML="<span>"+t('plate')+" "+(pl.no||(pi+1))+"</span>";
+    h.innerHTML="<span>"+t('plate')+" "+(pi+1)+"</span>";
     if(S.plates.length>1&&S.edit){var x=document.createElement("button");x.textContent=t('del');x.onclick=function(){if(x.dataset.s){S.plates.splice(pi,1);save();render()}else{x.dataset.s="1";x.textContent=t('delConfirm');setTimeout(function(){x.dataset.s="";x.textContent=t('del')},3000)}};h.appendChild(x)}
     d.appendChild(h);
     var g=document.createElement("div");g.className="grid";
@@ -232,7 +202,7 @@ function render(){
           });
           if(!wasOn){setLastCalled(v);buzzAllForNum(v)}
           save();
-          render(); // gen-sorter efter markeringer
+          render();
         };else el.disabled=true}
       g.appendChild(el)});
     d.appendChild(g);
@@ -245,22 +215,21 @@ function render(){
     box.appendChild(d)});
 }
 document.getElementById("edit").onclick=function(){S.edit=!S.edit;save();render()};
-document.getElementById("add").onclick=function(){if(S.plates.length>=12){toast(t('maxPlates'));return}S.plates.push(blank(nextPlateNo()));S.edit=true;save();render()};
+document.getElementById("add").onclick=function(){if(S.plates.length>=12){toast(t('maxPlates'));return}S.plates.push(blank());S.edit=true;save();render()};
 var rb=document.getElementById("reset"),rt;
 function rbOff(){rb.dataset.s="";rb.textContent=t('reset');rb.classList.remove("on")}
 rb.onclick=function(){if(rb.dataset.s){clearTimeout(rt);rbOff();S.plates.forEach(function(p){p.marks=p.marks.map(function(){return false})});setLastCalled(0);save();render()}else{rb.dataset.s="1";rb.textContent=t('resetConfirm');rb.classList.add("on");rt=setTimeout(rbOff,3000)}};
 function check(){
  var locs={},iss=[];
  S.plates.forEach(function(pl,pi){
-  var pno=pl.no||(pi+1);
   for(var r=0;r<3;r++){var rc=0;
    for(var c=0;c<9;c++){var v=pl.cells[r*9+c];
     if(v!==''){rc++;var n=parseInt(v,10);
-     if(n<1||n>90){iss.push('Plade '+pno+', række '+(r+1)+': '+v+' er uden for 1-90');continue}
-     (locs[n]=locs[n]||[]).push(pno);
+     if(n<1||n>90){iss.push('Plade '+(pi+1)+', række '+(r+1)+': '+v+' er uden for 1-90');continue}
+     (locs[n]=locs[n]||[]).push(pi+1);
      var ec=n<10?0:Math.min(8,Math.floor(n/10));
-     if(ec!==c)iss.push('Plade '+pno+', række '+(r+1)+': '+n+' står i kolonne '+(c+1)+' (hører normalt i kolonne '+(ec+1)+')')}}
-   if(rc!==5)iss.push('Plade '+pno+', række '+(r+1)+': '+rc+' tal (skal være 5)')}});
+     if(ec!==c)iss.push('Plade '+(pi+1)+', række '+(r+1)+': '+n+' står i kolonne '+(c+1)+' (hører normalt i kolonne '+(ec+1)+')')}}
+   if(rc!==5)iss.push('Plade '+(pi+1)+', række '+(r+1)+': '+rc+' tal (skal være 5)')}});
  var miss=[],tot=0,full=S.plates.length===6,np=S.plates.length;
  for(var k=1;k<=90;k++){if(!locs[k])miss.push(k);else{tot++;if(full){if(locs[k].length>1)iss.unshift('Dobbelt: '+k+' står på plade '+locs[k].join(' og '))}else{var cnt={};locs[k].forEach(function(p){cnt[p]=(cnt[p]||0)+1;if(cnt[p]===2)iss.unshift('Dobbelt på plade '+p+': '+k)})}}}
  var okAll=full?(!iss.length&&!miss.length):!iss.length;
@@ -547,7 +516,7 @@ function parseNums(t){return merge(items(t,LANGS[LI]))}
 function strictNums(t){return parseNums(t)}
 // "nummer 8" / "nr 3" osv. – enkeltcifre må kun markeres når det siges eksplicit
 function hasNummerPrefix(t){return /\b(nummer|numre|nummeret|nr|tal|number|numbers)\b/i.test(t||'')}
-function markNum(n){var hits=[],s=String(n),changed=false;S.plates.forEach(function(pl,pi){var found=false;for(var idx=0;idx<pl.cells.length;idx++){if(pl.cells[idx]===s){found=true;if(!pl.marks[idx]){pl.marks[idx]=true;changed=true}}}if(found)hits.push(pl.no||(pi+1))});if(changed)buzzAllForNum(n);return {hits:hits,changed:changed}}
+function markNum(n){var hits=[],s=String(n),changed=false;S.plates.forEach(function(pl,pi){var found=false;for(var idx=0;idx<pl.cells.length;idx++){if(pl.cells[idx]===s){found=true;if(!pl.marks[idx]){pl.marks[idx]=true;changed=true}}}if(found)hits.push(pi+1)});if(changed)buzzAllForNum(n);return {hits:hits,changed:changed}}
 function isFullyMarked(n){
   var s=String(n),found=false;
   for(var pi=0;pi<S.plates.length;pi++){
@@ -563,16 +532,15 @@ function paintMarks(){
   var box=document.getElementById('plates');
   if(!box)return;
   var plates=box.querySelectorAll('.plate');
-  // DOM er sorteret efter flest markerede – map via plateOrder
-  plateOrder().forEach(function(pi,di){
-    var pl=S.plates[pi];
-    var plate=plates[di];if(!plate)return;
+  S.plates.forEach(function(pl,pi){
+    var plate=plates[pi];if(!plate)return;
     var cells=plate.querySelectorAll('.grid .c');
     pl.cells.forEach(function(v,i){
       var el=cells[i];if(!el||el.tagName==='INPUT')return;
       var on=v!==''&&pl.marks[i];
       el.className='c'+(v===''?' e':(on?' m':''));
     });
+    // Opdater række-tællere
     var spans=plate.querySelectorAll('.rows span');
     for(var r=0;r<3;r++){
       var left=0,tot=0;
@@ -594,9 +562,10 @@ function applyNums(ns){if(S.edit||!ns.length)return;
    msg.push(r.hits.length?n+' ✓':n+' (ikke på dine plader)');
  });
  if(!msg.length)return;
- if(any){save();render()} // render = opdater markeringer + sorter plader efter flest markerede
+ if(any){save();paintMarks()}
  else paintMarks();
- noteMarked();
+ noteMarked(); // tal blev råbt/behandlet → nulstil 4-sek hard-genstart
+ // Vis råbt nummer i bunden (samme farver som markerede plade-tal)
  toast(msg.join('   '))}
 
 // Tidsbaseret kombination af enkeltcifre
